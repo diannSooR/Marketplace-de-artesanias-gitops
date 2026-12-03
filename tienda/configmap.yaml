@@ -1,0 +1,17 @@
+# Configuración no secreta de la tienda (las credenciales van en el Secret tienda-secretos).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tienda-config
+  namespace: tienda
+data:
+  TIENDA_NOMBRE: "Manos de México"
+  TIENDA_BANNER: "Artesanía mexicana directo de quien la hace 🇲🇽"
+  DB_HOST: "mariadb"
+  DB_PORT: "3306"
+  DB_NAME: "artesanias"
+  PRODUCTOS_URL: "http://svc-productos:8080"
+  ORDENES_URL: "http://svc-ordenes:8080"
+  VENDEDORES_URL: "http://svc-vendedores:8080"
+  BACKEND_TIMEOUT: "5"
+  LOG_LEVEL: "INFO"

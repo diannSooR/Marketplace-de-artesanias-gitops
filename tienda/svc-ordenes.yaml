@@ -1,0 +1,75 @@
+# svc-ordenes: Pedidos
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-ordenes
+  namespace: tienda
+  labels:
+    app: svc-ordenes
+    app.kubernetes.io/part-of: artesanias
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: svc-ordenes
+  template:
+    metadata:
+      labels:
+        app: svc-ordenes
+        app.kubernetes.io/part-of: artesanias
+    spec:
+      containers:
+        - name: svc-ordenes
+          image: docker.io/marilesb/artesanias-svc-ordenes:d7b98f2
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: tienda-config
+          env:
+            - name: SERVICE_NAME
+              value: svc-ordenes
+            - name: APP_VERSION
+              value: "d7b98f2"
+            - name: DB_HOST
+              valueFrom: {configMapKeyRef: {name: tienda-config, key: DB_HOST}}
+            - name: DB_PORT
+              valueFrom: {configMapKeyRef: {name: tienda-config, key: DB_PORT}}
+            - name: DB_NAME
+              valueFrom: {configMapKeyRef: {name: tienda-config, key: DB_NAME}}
+            - name: DB_USER
+              valueFrom: {secretKeyRef: {name: tienda-secretos, key: DB_USER}}
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: tienda-secretos, key: DB_PASSWORD}}
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: svc-ordenes
+  namespace: tienda
+  labels:
+    app: svc-ordenes
+    app.kubernetes.io/part-of: artesanias
+spec:
+  selector:
+    app: svc-ordenes
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

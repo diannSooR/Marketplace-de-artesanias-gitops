@@ -1,0 +1,67 @@
+# frontend: Tienda web
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: tienda
+  labels:
+    app: frontend
+    app.kubernetes.io/part-of: artesanias
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+        app.kubernetes.io/part-of: artesanias
+    spec:
+      containers:
+        - name: frontend
+          image: docker.io/marilesb/artesanias-frontend:d7b98f2
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: tienda-config
+          env:
+            - name: SERVICE_NAME
+              value: frontend
+            - name: APP_VERSION
+              value: "d7b98f2"
+            - name: FLASK_SECRET_KEY
+              valueFrom: {secretKeyRef: {name: tienda-secretos, key: FLASK_SECRET_KEY}}
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: tienda
+  labels:
+    app: frontend
+    app.kubernetes.io/part-of: artesanias
+spec:
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

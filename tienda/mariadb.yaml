@@ -1,0 +1,92 @@
+# MariaDB de la tienda: StatefulSet con volumeClaimTemplates sobre el StorageClass nfs-csi.
+# Las credenciales salen del Secret tienda-secretos (creado a mano, nunca en Git).
+apiVersion: v1
+kind: Service
+metadata:
+  name: mariadb
+  namespace: tienda
+  labels:
+    app: mariadb
+    app.kubernetes.io/part-of: artesanias
+spec:
+  clusterIP: None          # headless: da un nombre estable a mariadb-0
+  selector:
+    app: mariadb
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: mysql
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mariadb
+  namespace: tienda
+  labels:
+    app: mariadb
+    app.kubernetes.io/part-of: artesanias
+spec:
+  serviceName: mariadb
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mariadb
+  template:
+    metadata:
+      labels:
+        app: mariadb
+        app.kubernetes.io/part-of: artesanias
+    spec:
+      containers:
+        - name: mariadb
+          image: docker.io/library/mariadb:11.4
+          ports:
+            - name: mysql
+              containerPort: 3306
+          env:
+            - name: MARIADB_DATABASE
+              valueFrom: {configMapKeyRef: {name: tienda-config, key: DB_NAME}}
+            - name: MARIADB_USER
+              valueFrom: {secretKeyRef: {name: tienda-secretos, key: DB_USER}}
+            - name: MARIADB_PASSWORD
+              valueFrom: {secretKeyRef: {name: tienda-secretos, key: DB_PASSWORD}}
+            - name: MARIADB_ROOT_PASSWORD
+              valueFrom: {secretKeyRef: {name: tienda-secretos, key: DB_ROOT_PASSWORD}}
+            - name: TZ
+              value: America/Mexico_City
+          args: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            tcpSocket: {port: mysql}
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "mariadb -u\"$MARIADB_USER\" -p\"$MARIADB_PASSWORD\" -e 'SELECT 1'"]
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          volumeMounts:
+            - name: datos
+              mountPath: /var/lib/mysql
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: init
+          configMap:
+            name: mariadb-init
+  volumeClaimTemplates:
+    - metadata:
+        name: datos
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: nfs-csi
+        resources:
+          requests:
+            storage: 2Gi
