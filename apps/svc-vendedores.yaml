@@ -1,0 +1,26 @@
+# Microservicio de alta de artesanos (distintivo)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: svc-vendedores
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: artesanias
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/diannSooR/Marketplace-de-artesanias-gitops.git
+    targetRevision: main
+    path: tienda
+    directory:
+      include: 'svc-vendedores.yaml'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tienda
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: true      # si algo se borra de Git, se borra del clúster
+      selfHeal: true   # si alguien cambia algo a mano, se regresa al estado de Git
