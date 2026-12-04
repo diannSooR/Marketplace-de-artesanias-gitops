@@ -15,3 +15,4 @@ data:
   VENDEDORES_URL: "http://svc-vendedores:8080"
   BACKEND_TIMEOUT: "5"
   LOG_LEVEL: "INFO"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://tempo-otlp.monitoring.svc.cluster.local:4318"
