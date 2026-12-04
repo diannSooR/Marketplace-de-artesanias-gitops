@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: svc-productos
-          image: docker.io/marilesb/artesanias-svc-productos:a572012
+          image: docker.io/marilesb/artesanias-svc-productos:5d5043e
           ports:
             - name: http
               containerPort: 8080
@@ -31,7 +31,7 @@ spec:
             - name: SERVICE_NAME
               value: svc-productos
             - name: APP_VERSION
-              value: "a572012"
+              value: "5d5043e"
             - name: DB_HOST
               valueFrom: {configMapKeyRef: {name: tienda-config, key: DB_HOST}}
             - name: DB_PORT
