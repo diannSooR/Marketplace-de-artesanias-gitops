@@ -1,0 +1,109 @@
+# Valores de kube-prometheus-stack para el clúster de 3 nodos (4 GB c/u).
+# Instalación:
+#   helm upgrade --install kps prometheus-community/kube-prometheus-stack \
+#     -n monitoring --version <VERSION> -f monitoring/kps-values.yaml
+# La contraseña de Grafana NO está aquí: vive en el Secret grafana-admin (creado con kubectl).
+
+# kubeadm deja estos componentes escuchando solo en localhost: no se pueden
+# raspar desde Prometheus y saldrían DOWN, así que se desactivan.
+kubeControllerManager: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeEtcd: {enabled: false}
+kubeProxy: {enabled: false}
+
+prometheus:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [prometheus.equipo6.192.168.164.128.nip.io]
+    paths: [/]
+  prometheusSpec:
+    # Que Prometheus tome TODOS los ServiceMonitor y PrometheusRule del clúster,
+    # no solo los que traen la etiqueta del release de Helm.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    retention: 5d
+    retentionSize: 4GB
+    resources:
+      requests: {cpu: 100m, memory: 512Mi}
+      limits: {memory: 1Gi}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: nfs-csi
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 5Gi
+
+alertmanager:
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [alertmanager.equipo6.192.168.164.128.nip.io]
+    paths: [/]
+  alertmanagerSpec:
+    # Toma los AlertmanagerConfig de cualquier namespace (punto 7: Telegram).
+    alertmanagerConfigSelector: {}
+    alertmanagerConfigNamespaceSelector: {}
+    resources:
+      requests: {cpu: 20m, memory: 64Mi}
+      limits: {memory: 128Mi}
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: nfs-csi
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 1Gi
+
+grafana:
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [grafana.equipo6.192.168.164.128.nip.io]
+    path: /
+  persistence:
+    enabled: true
+    storageClassName: nfs-csi
+    size: 1Gi
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 384Mi}
+  defaultDashboardsTimezone: America/Mexico_City
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard     # ConfigMaps con esta etiqueta se cargan como dashboards
+      labelValue: "1"
+      searchNamespace: ALL
+      folderAnnotation: grafana_folder
+      provider:
+        foldersFromFilesStructure: true
+  additionalDataSources:
+    - name: Tempo
+      uid: tempo
+      type: tempo
+      access: proxy
+      url: http://tempo.monitoring.svc.cluster.local:3200
+
+prometheusOperator:
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {memory: 256Mi}
+
+kube-state-metrics:
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {memory: 192Mi}
+
+prometheus-node-exporter:
+  resources:
+    requests: {cpu: 20m, memory: 32Mi}
+    limits: {memory: 64Mi}

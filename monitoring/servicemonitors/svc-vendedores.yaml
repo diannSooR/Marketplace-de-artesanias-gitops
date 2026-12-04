@@ -1,0 +1,18 @@
+# Le dice a Prometheus que raspe /metrics del Service svc-vendedores cada 15 s.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: svc-vendedores
+  namespace: tienda
+  labels:
+    app.kubernetes.io/part-of: artesanias
+spec:
+  selector:
+    matchLabels:
+      app: svc-vendedores
+  namespaceSelector:
+    matchNames: [tienda]
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

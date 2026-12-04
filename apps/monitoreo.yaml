@@ -1,0 +1,24 @@
+# ServiceMonitors, reglas de alerta y dashboards de la tienda (carpeta monitoring/).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoreo
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: artesanias
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/diannSooR/Marketplace-de-artesanias-gitops.git
+    targetRevision: main
+    path: monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: true
+      selfHeal: true
