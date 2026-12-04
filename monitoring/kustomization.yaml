@@ -9,6 +9,10 @@ resources:
   - servicemonitors/svc-vendedores.yaml
   - reglas/alertas-artesanias.yaml
   - alertmanager/telegram.yaml
+  - logs/elasticsearch.yaml
+  - logs/kibana.yaml
+  - logs/fluent-bit.yaml
+  - trazas/tempo-otlp.yaml
 
 # Los dashboards se guardan como JSON en dashboards/ y se convierten en ConfigMaps
 # con la etiqueta grafana_dashboard=1; el sidecar de Grafana los carga solo.

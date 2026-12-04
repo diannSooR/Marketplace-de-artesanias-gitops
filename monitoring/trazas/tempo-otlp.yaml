@@ -1,0 +1,19 @@
+# Tempo (instalado en la clase 3) ya escucha OTLP en 4317/4318, pero su Service solo publicaba
+# el puerto 3200. Este Service expone OTLP para que los microservicios manden sus trazas.
+apiVersion: v1
+kind: Service
+metadata:
+  name: tempo-otlp
+  namespace: monitoring
+  labels:
+    app: tempo
+spec:
+  selector:
+    app: tempo
+  ports:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
