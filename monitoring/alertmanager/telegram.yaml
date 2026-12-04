@@ -28,7 +28,7 @@ spec:
           sendResolved: true
           parseMode: HTML
           message: |-
-            {{ range .Alerts }}{{ if eq .Status "firing" }}🔥 <b>ALERTA</b>{{ else }}✅ <b>RESUELTA</b>{{ end }}: <b>{{ .Labels.alertname }}</b>
+            {{ range .Alerts }}{{ if eq .Status "firing" }}<b>[ALERTA]</b>{{ else }}<b>[RESUELTA]</b>{{ end }}: <b>{{ .Labels.alertname }}</b>
             <b>Severidad:</b> {{ .Labels.severity }}
             <b>Namespace:</b> {{ .Labels.namespace }}
             <b>Servicio:</b> {{ .Labels.servicio }}

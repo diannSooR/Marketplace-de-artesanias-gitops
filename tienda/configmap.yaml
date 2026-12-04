@@ -6,7 +6,7 @@ metadata:
   namespace: tienda
 data:
   TIENDA_NOMBRE: "Manos de México"
-  TIENDA_BANNER: "Artesanía mexicana directo de quien la hace 🇲🇽"
+  TIENDA_BANNER: "Artesanía mexicana directo de quien la hace"
   DB_HOST: "mariadb"
   DB_PORT: "3306"
   DB_NAME: "artesanias"
