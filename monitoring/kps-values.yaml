@@ -47,6 +47,10 @@ alertmanager:
     # Toma los AlertmanagerConfig de cualquier namespace (punto 7: Telegram).
     alertmanagerConfigSelector: {}
     alertmanagerConfigNamespaceSelector: {}
+    # Sin esto, el operador solo deja pasar alertas cuyo namespace sea el del
+    # AlertmanagerConfig (monitoring); las de la tienda y los nodos no llegarían.
+    alertmanagerConfigMatcherStrategy:
+      type: None
     resources:
       requests: {cpu: 20m, memory: 64Mi}
       limits: {memory: 128Mi}

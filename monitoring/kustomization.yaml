@@ -7,6 +7,7 @@ resources:
   - servicemonitors/svc-productos.yaml
   - servicemonitors/svc-ordenes.yaml
   - servicemonitors/svc-vendedores.yaml
+  - reglas/alertas-artesanias.yaml
 
 # Los dashboards se guardan como JSON en dashboards/ y se convierten en ConfigMaps
 # con la etiqueta grafana_dashboard=1; el sidecar de Grafana los carga solo.

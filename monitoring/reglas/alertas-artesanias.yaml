@@ -1,0 +1,99 @@
+# Las 6 alertas del proyecto. Todas llevan la etiqueta equipo=artesanias, que es la
+# que Alertmanager usa para mandarlas a Telegram, y las etiquetas namespace y
+# servicio para que el mensaje diga qué está afectado.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: alertas-artesanias
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: artesanias
+spec:
+  groups:
+    - name: artesanias.plataforma
+      rules:
+        # 1) Microservicio caído
+        - alert: MicroservicioCaido
+          expr: up{namespace="tienda"} == 0
+          for: 1m
+          labels:
+            severity: critical
+            equipo: artesanias
+            servicio: "{{ $labels.service }}"
+          annotations:
+            summary: "El microservicio {{ $labels.service }} no responde ({{ $labels.pod }})."
+            description: "Prometheus no puede leer /metrics de {{ $labels.instance }} desde hace más de 1 minuto."
+
+        # 2) Pod reiniciándose repetidamente
+        - alert: PodReiniciandose
+          expr: increase(kube_pod_container_status_restarts_total{namespace="tienda"}[15m]) >= 3
+          labels:
+            severity: warning
+            equipo: artesanias
+            servicio: "{{ $labels.container }}"
+          annotations:
+            summary: "El pod {{ $labels.pod }} se reinició {{ $value | printf \"%.0f\" }} veces en 15 minutos."
+            description: "Revisar con: kubectl logs -n tienda {{ $labels.pod }} --previous"
+
+        # 3) Nodo NotReady
+        - alert: NodoNotReady
+          expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+          for: 1m
+          labels:
+            severity: critical
+            equipo: artesanias
+            namespace: "clúster"
+            servicio: "nodo {{ $labels.node }}"
+          annotations:
+            summary: "El nodo {{ $labels.node }} está NotReady."
+            description: "Los pods de ese nodo se van a reprogramar en los demás nodos."
+
+        # 4) Disco del nodo o del servidor NFS (el master exporta /srv/nfs/k8s) arriba de 80 %
+        - alert: DiscoArribaDe80
+          expr: |
+            (1 - node_filesystem_avail_bytes{mountpoint=~"/|/srv.*",fstype!~"tmpfs|overlay"}
+               / node_filesystem_size_bytes{mountpoint=~"/|/srv.*",fstype!~"tmpfs|overlay"}) * 100
+            * on(instance) group_left(nodename) node_uname_info > 80
+          for: 5m
+          labels:
+            severity: warning
+            equipo: artesanias
+            namespace: "clúster"
+            servicio: "disco {{ $labels.nodename }}:{{ $labels.mountpoint }}"
+          annotations:
+            summary: "El disco {{ $labels.mountpoint }} de {{ $labels.nodename }} está al {{ $value | printf \"%.0f\" }} %."
+            description: "Si es el master, también se llena el servidor NFS de los PVC."
+
+        # 5) Errores 5xx arriba de 5 % durante 5 minutos
+        - alert: Errores5xxAltos
+          expr: |
+            sum by(service)(rate(http_requests_total{namespace="tienda",status=~"5..",exported_endpoint!~"/health|/metrics"}[5m]))
+              / sum by(service)(rate(http_requests_total{namespace="tienda",exported_endpoint!~"/health|/metrics"}[5m]))
+            > 0.05
+          for: 5m
+          labels:
+            severity: critical
+            equipo: artesanias
+            namespace: tienda
+            servicio: "{{ $labels.service }}"
+          annotations:
+            summary: "{{ $labels.service }} responde con errores 5xx en el {{ $value | humanizePercentage }} de las peticiones."
+            description: "Más de 5 % de errores durante 5 minutos. Revisar logs y trazas del servicio."
+
+    - name: artesanias.negocio
+      rules:
+        # 6) Alerta de negocio del giro: artesano sin ventas en 24 h
+        - alert: ArtesanoSinVentas24h
+          expr: |
+            (max by(vendedor)(artesanias_vendedor_ventas_24h) == 0)
+              and on(vendedor)
+            (max by(vendedor)(artesanias_vendedor_antiguedad_horas) >= 24)
+          for: 5m
+          labels:
+            severity: warning
+            equipo: artesanias
+            namespace: tienda
+            servicio: svc-vendedores
+          annotations:
+            summary: "{{ $labels.vendedor }} no ha vendido ninguna pieza en las últimas 24 horas."
+            description: "Sugerencia: destacar sus productos en el banner de la tienda."
