@@ -1,0 +1,36 @@
+# Manda a Telegram las alertas con equipo=artesanias (las 6 de reglas/).
+# El token del bot NO está aquí: vive en el Secret telegram-bot (creado con kubectl).
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: telegram-artesanias
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: artesanias
+spec:
+  route:
+    receiver: telegram-equipo6
+    matchers:
+      - name: equipo
+        value: artesanias
+        matchType: "="
+    groupBy: [alertname, servicio]
+    groupWait: 30s
+    groupInterval: 2m
+    repeatInterval: 4h
+  receivers:
+    - name: telegram-equipo6
+      telegramConfigs:
+        - botToken:
+            name: telegram-bot
+            key: token
+          chatID: -5520293805   # ID del grupo "Artesanias_mx" (no es secreto)
+          sendResolved: true
+          parseMode: HTML
+          message: |-
+            {{ range .Alerts }}{{ if eq .Status "firing" }}🔥 <b>ALERTA</b>{{ else }}✅ <b>RESUELTA</b>{{ end }}: <b>{{ .Labels.alertname }}</b>
+            <b>Severidad:</b> {{ .Labels.severity }}
+            <b>Namespace:</b> {{ .Labels.namespace }}
+            <b>Servicio:</b> {{ .Labels.servicio }}
+            {{ .Annotations.summary }}
+            {{ end }}
