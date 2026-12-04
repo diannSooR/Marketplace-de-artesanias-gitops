@@ -1,0 +1,34 @@
+# Túnel público con Cloudflare (quick tunnel): el pod sale a internet y Cloudflare
+# entrega una URL https://<aleatorio>.trycloudflare.com que apunta al frontend.
+# La URL se consulta con: kubectl logs -n tienda deploy/tunel-publico | grep trycloudflare
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tunel-publico
+  namespace: tienda
+  labels:
+    app: tunel-publico
+    app.kubernetes.io/part-of: artesanias
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tunel-publico
+  template:
+    metadata:
+      labels:
+        app: tunel-publico
+    spec:
+      containers:
+        - name: cloudflared
+          image: docker.io/cloudflare/cloudflared:2024.12.2
+          args:
+            - tunnel
+            - --no-autoupdate
+            - --protocol
+            - http2
+            - --url
+            - http://frontend.tienda.svc.cluster.local:8080
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 128Mi}

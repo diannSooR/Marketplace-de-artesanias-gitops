@@ -15,7 +15,7 @@ spec:
     targetRevision: main
     path: tienda
     directory:
-      include: '{configmap.yaml,ingress.yaml}'
+      include: '{configmap.yaml,ingress.yaml,tunel-publico.yaml}'
   destination:
     server: https://kubernetes.default.svc
     namespace: tienda
